@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TruthLens | Voice Safety</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#" data-page="home"><span class="logo">≋</span><span>Truth<span class="brand-accent">Lens</span><small>VOICE SAFETY INTELLIGENCE</small></span></a>
+    <p class="navlabel">WORKSPACE</p>
+    <nav>
+      <button class="nav active" data-page="home">⌂ &nbsp; Overview</button>
+      <button class="nav" data-page="analyze">◉ &nbsp; Analyze audio</button>
+      <button class="nav" data-page="history">◷ &nbsp; Analysis history</button>
+      <button class="nav" data-page="guide">✧ &nbsp; Safety guide</button>
+    </nav>
+    <div class="sidebarbottom">
+      <div class="privacy"><i></i><div><b>Privacy-first demo</b><p>Use recordings you own or have permission to analyze.</p></div></div>
+      <div class="profile"><span class="avatar">TL</span><div><b>Project workspace</b><small>Academic prototype</small></div></div>
+    </div>
+  </aside>
+  <main>
+    <header><button class="menubtn" id="menu">☰</button><div class="crumb">Workspace <span>/</span> <b id="crumb">Overview</b></div><span class="status"><i></i> LOCAL DEMO</span><button class="help" id="help">?</button></header>
+    <section class="page active" id="home">
+      <div class="hero"><div><p class="eyebrow">— VOICE SAFETY INTELLIGENCE</p><h1>Understand the call.<br><em>Recognize the risk.</em></h1><p class="lead">Analyze voice conversations for suspicious language patterns and get clear, evidence-based safety guidance.</p></div><div class="orb"><div class="orbinner">◖<small>))</small></div><span>VOICE<br>ANALYSIS</span></div></div>
+      <div class="stats"><article><label>ANALYSIS MODE</label><strong>Audio → Text</strong><p>Automatic format conversion</p></article><article><label>SUPPORTED INPUT</label><strong>Multi-format</strong><p>FFmpeg decodes compatible audio</p></article><article><label>REPORT STYLE</label><strong>Explainable</strong><p>Transcript, cues and safety tips</p></article></div>
+      <div class="columns">
+        <article class="panel">
+          <div class="panelhead"><div><label>START AN ANALYSIS</label><h2>Upload a voice recording</h2><p>No manual MP3 conversion required for supported formats.</p></div><span class="step">STEP 01</span></div>
+          <label class="drop" id="drop" for="audio"><input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac,.wma,.aiff,.aif,.opus,.amr,.webm,.mp4,.mpeg,.mpga,.3gp,.caf,.mka">
+            <span class="uploadicon">↑</span><b>Drop your audio file here</b><p>or <em>browse files</em> from your device</p><small>WAV · MP3 · M4A · OGG · FLAC · AAC · MORE</small>
+          </label>
+          <div id="filebox" class="filebox hide"><span class="fileicon">♫</span><div><b id="filename"></b><small id="filesize"></small></div><button id="remove" aria-label="Remove file">×</button></div>
+          <audio id="player" controls class="player hide"></audio>
+          <div class="uploadfoot"><small>♧ &nbsp; Audio is uploaded to your local Python server for processing.</small><button class="primary" id="analyze" disabled>Analyze recording ↗</button></div>
+          <div id="progress" class="progress hide"><span class="spinner"></span><span id="progressText">Preparing your recording…</span></div>
+          <p class="note" id="note">Supported formats are automatically normalized to WAV by the backend. Actual support depends on the file codec and FFmpeg.</p>
+        </article>
+        <article class="panel how"><label>HOW IT WORKS</label><h2>From voice to insight</h2><div class="stepitem"><span>01</span><div><b>Normalize audio</b><p>FFmpeg prepares compatible audio for transcription.</p></div></div><div class="stepitem"><span>02</span><div><b>Transcribe speech</b><p>Whisper converts spoken words into a transcript.</p></div></div><div class="stepitem"><span>03</span><div><b>Inspect language</b><p>Flag urgency, threats and suspicious requests.</p></div></div><div class="warning">ⓘ &nbsp; <div><b>Important</b><p>Flags are warning signals, not proof that a caller is fraudulent.</p></div></div></article>
+      </div>
+      <section class="panel results hide" id="results">
+        <div class="resulthead"><div><label>ANALYSIS COMPLETE</label><h2>Safety report</h2></div><span class="riskbadge" id="riskBadge">REVIEW</span></div>
+        <div class="riskrow"><div class="score" id="score">—</div><div><h3 id="riskTitle">Risk assessment</h3><p id="riskSummary">Review the transcript and detected language cues below.</p></div></div>
+        <label>TRANSCRIPT</label><div id="transcript" class="transcript">Transcript will appear here.</div>
+        <label>DETECTED FLAGS</label><div id="flags" class="flags"></div>
+        <label>SAFETY SUGGESTION</label><p id="advice" class="advice"></p>
+      </section>
+    </section>
+    <section class="page" id="analyzePage"><p class="eyebrow">— ANALYSIS WORKSPACE</p><h1 class="pagetitle">Analyze audio</h1><p class="lead">Upload any audio format supported by FFmpeg. The backend normalizes it automatically.</p><article class="panel narrow"><h2>Use the upload panel</h2><p>Return to Overview to choose your audio file.</p><button class="primary" data-goto="home">Go to upload ↗</button></article></section>
+    <section class="page" id="historyPage"><p class="eyebrow">— YOUR WORKSPACE</p><h1 class="pagetitle">Analysis history</h1><article class="panel empty"><div class="bigicon">◷</div><h2>No saved reports</h2><p>This demo does not persist reports after refresh.</p><button class="secondary" data-goto="home">Start an analysis</button></article></section>
+    <section class="page" id="guidePage"><p class="eyebrow">— STAY INFORMED</p><h1 class="pagetitle">Voice safety guide</h1><p class="lead">Simple steps to take when a call feels suspicious.</p><div class="guides"><article class="panel"><span>01</span><h2>Pause under pressure</h2><p>Scammers may create urgency or fear. Take a moment before acting.</p></article><article class="panel"><span>02</span><h2>Verify independently</h2><p>Contact organizations through a trusted number you find yourself.</p></article><article class="panel"><span>03</span><h2>Protect sensitive details</h2><p>Never share an OTP, password, or banking PIN with an unexpected caller.</p></article><article class="panel"><span>04</span><h2>Seek trusted help</h2><p>Verify threats involving loved ones through trusted channels.</p></article></div></section>
+    <footer><span>TRUTHLENS · ACADEMIC PROTOTYPE</span><span>Awareness support · Not a fraud verdict</span></footer>
+  </main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="modal" class="modalback hide"><div class="modal"><button id="close" class="close">×</button><label>ABOUT THIS PROJECT</label><h2>TruthLens Voice Safety</h2><p>The app uploads audio to your local Python backend, converts supported formats using FFmpeg, transcribes with Whisper, and highlights keyword-based warning signals. These signals are a prototype, not a validated fraud detector.</p><button id="okay" class="primary">Got it</button></div></div>
+<script src="script.js"></script>
+</body></html>

@@ -1,0 +1,10 @@
+# TruthLens backend dependencies (Phases 1-3 + httpx for FastAPI TestClient tests)
+fastapi
+uvicorn[standard]
+python-multipart
+openai-whisper
+numpy
+scikit-learn
+joblib
+reportlab
+httpx

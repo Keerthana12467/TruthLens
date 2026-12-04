@@ -1,0 +1,8 @@
+# Phase 1 dependencies (plus httpx for FastAPI TestClient automated tests).
+# Later phases will add scikit-learn, joblib, reportlab.
+fastapi
+uvicorn[standard]
+python-multipart
+openai-whisper
+numpy
+httpx
