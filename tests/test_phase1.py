@@ -146,18 +146,27 @@ class AudioPipelineTests(unittest.TestCase):
 
     def test_ffmpeg_missing(self):
         with mock.patch.object(config, "FFMPEG_PATH", None), \
-             mock.patch.object(ap.shutil, "which", return_value=None):
+             mock.patch.object(ap.shutil, "which", return_value=None), \
+             mock.patch.object(ap, "_auto_detect_ffmpeg", return_value=None):
             with self.assertRaises(ap.AudioProcessingError) as cm:
                 self.run_pipeline(b"data", "a.wav")
         self.assertEqual(cm.exception.code, "ffmpeg_not_found")
+
+    def test_ffmpeg_auto_detect_fallback(self):
+        with mock.patch.object(config, "FFMPEG_PATH", None), \
+             mock.patch.object(ap.shutil, "which", return_value=None), \
+             mock.patch.object(ap, "_auto_detect_ffmpeg", return_value=FFMPEG):
+            self.assertEqual(ap.find_ffmpeg(), FFMPEG)
 
     def test_ffmpeg_path_file_and_folder(self):
         with mock.patch.object(config, "FFMPEG_PATH", FFMPEG):
             self.assertEqual(ap.find_ffmpeg(), FFMPEG)
         with mock.patch.object(config, "FFMPEG_PATH", os.path.dirname(FFMPEG)):
             self.assertTrue(ap.find_ffmpeg().endswith(os.path.basename(FFMPEG)))
-        with mock.patch.object(config, "FFMPEG_PATH", "/nonexistent/dir"):
-            self.assertEqual(ap.find_ffmpeg(), ap.shutil.which("ffmpeg"))  # falls back to PATH
+        with mock.patch.object(config, "FFMPEG_PATH", "/nonexistent/dir"), \
+             mock.patch.object(ap.shutil, "which", return_value=None), \
+             mock.patch.object(ap, "_auto_detect_ffmpeg", return_value=None):
+            self.assertIsNone(ap.find_ffmpeg())
 
 
 class FakeModel:
@@ -265,6 +274,8 @@ class ApiTests(unittest.TestCase):
         tr._model = None
         self.addCleanup(setattr, tr, "_model", None)
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        p_db = mock.patch.object(config, "HISTORY_DB_PATH", os.path.join(self.tmp.name, "p1_history.db"))
+        p_db.start(); self.addCleanup(p_db.stop)
         self.wav = os.path.join(self.tmp.name, "c.wav"); make_wav(self.wav)
         text = "I am calling from your bank. Share your OTP immediately."
         p = mock.patch.dict(sys.modules, {"whisper": fake_whisper({"text": text, "language": "en"}, [])})

@@ -1,6 +1,0 @@
-# Phase 1 dependencies. Later phases will add scikit-learn, joblib, reportlab.
-fastapi
-uvicorn[standard]
-python-multipart
-openai-whisper
-numpy
