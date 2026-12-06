@@ -24,6 +24,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://voice-transcript-analyzer.vercel.app",
         "https://truth-lens-ten-beryl.vercel.app",
         "http://127.0.0.1:5500",
         "http://localhost:5500",
