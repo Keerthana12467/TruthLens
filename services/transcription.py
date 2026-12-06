@@ -1,24 +1,17 @@
 
-"""Whisper speech-to-text. The model is loaded once and reused for every request."""
+"""AssemblyAI speech-to-text service for TruthLens."""
+
 import logging
-import threading
-import wave
+import os
 from dataclasses import dataclass
 from typing import Optional
 
+import assemblyai as aai
 import config
+
 from services.errors import ServiceError
 
 log = logging.getLogger("truthlens.transcription")
-
-# A segment is treated as "not speech" when Whisper is both unsure there is speech
-# and unconfident in its text.
-NO_SPEECH_PROB = 0.6
-LOW_AVG_LOGPROB = -1.0
-
-_model = None
-_load_lock = threading.Lock()
-_infer_lock = threading.Lock()
 
 
 class TranscriptionError(ServiceError):
@@ -31,146 +24,104 @@ class TranscriptionResult:
     language: Optional[str]
 
 
-def is_model_loaded() -> bool:
-    return _model is not None
-
-
 def load_model():
-    """Load the model once. Safe to call repeatedly and from several threads."""
-    global _model
+    """
+    Compatibility with the existing backend startup.
+    AssemblyAI uses a hosted model, so no local model is loaded.
+    """
+    api_key = os.getenv("ASSEMBLYAI_API_KEY", "").strip()
 
-    with _load_lock:
-        if _model is not None:
-            return _model
-
-        try:
-            import whisper
-        except ImportError:
-            log.error("openai-whisper is not installed.")
-            raise TranscriptionError(
-                503,
-                "whisper_not_installed",
-                "Speech recognition is not installed on the server."
-            )
-
-        try:
-            log.info(
-                "Loading Whisper model '%s' (first run may download it)...",
-                config.WHISPER_MODEL
-            )
-            _model = whisper.load_model(config.WHISPER_MODEL)
-
-        except Exception:
-            log.exception("Whisper model failed to load")
-            raise TranscriptionError(
-                503,
-                "model_load_failed",
-                "The speech recognition model could not be loaded. "
-                "Check the backend terminal."
-            )
-
-        log.info("Whisper model ready.")
-        return _model
-
-
-def _load_samples(wav_path: str):
-    """Read normalized WAV directly so Whisper never needs ffmpeg on PATH."""
-    import numpy as np
-
-    with wave.open(wav_path, "rb") as w:
-        if (
-            w.getframerate(),
-            w.getnchannels(),
-            w.getsampwidth()
-        ) != (16000, 1, 2):
-            raise TranscriptionError(
-                500,
-                "bad_audio_format",
-                "Internal audio format error."
-            )
-
-        frames = w.readframes(w.getnframes())
-
-    return (
-        np.frombuffer(frames, dtype=np.int16)
-        .astype(np.float32) / 32768.0
-    )
-
-
-def _has_speech(segments) -> bool:
-    return any(
-        not (
-            s.get("no_speech_prob", 0.0) > NO_SPEECH_PROB
-            and s.get("avg_logprob", 0.0) < LOW_AVG_LOGPROB
+    if not api_key:
+        log.error("ASSEMBLYAI_API_KEY is missing.")
+        raise TranscriptionError(
+            503,
+            "transcription_not_configured",
+            "AssemblyAI API key is not configured."
         )
-        for s in segments
-    )
+
+    aai.settings.api_key = api_key
+
+    log.info("AssemblyAI transcription service initialized.")
+    return None
+
+
+def is_model_loaded() -> bool:
+    """Check whether AssemblyAI is configured."""
+    return bool(os.getenv("ASSEMBLYAI_API_KEY", "").strip())
 
 
 def transcribe(wav_path: str) -> TranscriptionResult:
-    model = load_model()
+    """Transcribe a normalized audio file using AssemblyAI."""
 
-    try:
-        samples = _load_samples(wav_path)
+    api_key = os.getenv("ASSEMBLYAI_API_KEY", "").strip()
 
-        # Whisper requires None for automatic language detection.
-        # Passing the string "auto" causes:
-        # ValueError: Unsupported language: auto
-        language_setting = config.WHISPER_LANGUAGE
-
-        if (
-            language_setting is None
-            or str(language_setting).strip().lower() == "auto"
-        ):
-            language_setting = None
-
-        # Context hint for Kannada-English mixed conversations.
-        bilingual_prompt = (
-            "A natural conversation between Indian speakers. "
-            "The speakers may switch between Kannada and English "
-            "within the same sentence. Recognize both languages. "
-            "Preserve Kannada words in Kannada script and English "
-            "words in English. Do not translate. "
-            "The conversation may contain UPI, OTP, PIN, KYC, "
-            "Aadhaar, bank account, transaction, rupees, "
-            "password and verification terminology."
+    if not api_key:
+        raise TranscriptionError(
+            503,
+            "transcription_not_configured",
+            "AssemblyAI API key is not configured."
         )
 
-        with _infer_lock:
-            result = model.transcribe(
-                samples,
-                fp16=False,
-                language=language_setting,
-                task="transcribe",
-                beam_size=5,
-                temperature=0,
-                condition_on_previous_text=True,
-                initial_prompt=bilingual_prompt
+    if not os.path.isfile(wav_path):
+        raise TranscriptionError(
+            400,
+            "audio_file_missing",
+            "The audio file could not be found."
+        )
+
+    try:
+        aai.settings.api_key = api_key
+
+        transcription_config = aai.TranscriptionConfig(
+            speech_models=["universal-2"],
+            language_detection=True,
+        )
+
+        log.info("Sending audio to AssemblyAI for transcription.")
+
+        transcript = aai.Transcriber().transcribe(
+            wav_path,
+            config=transcription_config
+        )
+
+        if transcript.status == aai.TranscriptStatus.error:
+            log.error(
+                "AssemblyAI transcription error: %s",
+                transcript.error
             )
+            raise TranscriptionError(
+                502,
+                "transcription_failed",
+                "The audio transcription service could not process this recording."
+            )
+
+        text = (transcript.text or "").strip()
+
+        if not text:
+            raise TranscriptionError(
+                422,
+                "no_speech",
+                "No clear speech was detected in this recording. "
+                "Try a clearer or louder recording."
+            )
+
+        language = getattr(transcript, "language_code", None)
+
+        log.info("AssemblyAI transcription completed successfully.")
+
+        return TranscriptionResult(
+            text=text,
+            language=language
+        )
 
     except ServiceError:
         raise
 
     except Exception:
-        log.exception("Whisper transcription failed")
+        log.exception("AssemblyAI transcription request failed")
+
         raise TranscriptionError(
-            500,
-            "transcription_failed",
+            502,
+            "transcription_service_error",
             "Speech transcription failed. Check the backend terminal."
         )
-
-    text = (result.get("text") or "").strip()
-    segments = result.get("segments")
-
-    if not text or (segments and not _has_speech(segments)):
-        raise TranscriptionError(
-            422,
-            "no_speech",
-            "No clear speech was detected in this recording. "
-            "Try a clearer or louder recording."
-        )
-
-    return TranscriptionResult(
-        text=text,
-        language=result.get("language")
-    )
