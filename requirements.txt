@@ -1,4 +1,5 @@
-# TruthLens backend dependencies (Phases 1-3 + httpx for FastAPI TestClient tests)
+
+# TruthLens backend dependencies
 fastapi
 uvicorn[standard]
 python-multipart
